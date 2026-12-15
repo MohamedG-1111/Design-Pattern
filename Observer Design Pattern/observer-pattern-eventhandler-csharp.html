@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer Design Pattern باستخدام EventHandler في C#</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#172033;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
+main{max-width:950px;margin:32px auto;padding:0 18px 45px}
+header{background:linear-gradient(135deg,#1e40af,#4338ca);color:white;padding:30px;border-radius:18px}
+header h1{margin:0 0 8px;font-size:27px}header p{margin:0;color:#dbeafe}
+section{background:white;border:1px solid #e2e8f0;border-radius:15px;padding:23px;margin:18px 0}
+h2{color:#1d4ed8;font-size:21px;margin:0 0 13px}h3{font-size:17px;margin:18px 0 8px}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow:auto;background:#111827;color:#e5e7eb;padding:17px;border-radius:11px;font:14px/1.7 Consolas,monospace}
+code{font-family:Consolas,monospace;direction:ltr;unicode-bidi:embed}.inline{background:#eef2ff;color:#3730a3;padding:2px 6px;border-radius:5px;display:inline-block}
+.note{background:#eff6ff;border-right:4px solid #2563eb;padding:13px 16px;border-radius:8px;margin:13px 0}
+.warn{background:#fff7ed;border-right:4px solid #ea580c;padding:13px 16px;border-radius:8px;margin:13px 0}
+.diagram{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}.node{padding:15px;text-align:center;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px}
+.publisher{grid-column:1/-1;background:#eff6ff;border-color:#bfdbfe}.arrow{grid-column:1/-1;text-align:center;color:#64748b}
+table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #e2e8f0;padding:10px;text-align:center}th{background:#f1f5f9}
+ul,ol{padding-right:23px}footer{text-align:center;color:#64748b;font-size:13px;margin-top:25px}
+@media(max-width:600px){header{padding:22px}header h1{font-size:22px}section{padding:16px}.diagram{grid-template-columns:1fr}.publisher,.arrow{grid-column:auto}table{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><h1>Observer Design Pattern باستخدام EventHandler في C#</h1><p>شرح من الصفر بمثال E-Commerce: إنشاء Order وإرسال Email وSMS</p></header>
+
+<section><h2>1. يعني إيه Observer Design Pattern؟</h2>
+<p>تخيل عندك نظام E-Commerce والعميل عمل Order جديد. عايزين نبعت Email وSMS، ونحدّث المخزون، ونسجل العملية في Logs.</p>
+<p>هل OrderService لازم يعرف كل الكلاسات دي ويناديها بنفسه؟ مش لازم. هنا بيظهر دور Observer Pattern.</p>
+<ul><li><b>Subject / Publisher:</b> الكلاس اللي بيعلن إن حدث حصل.</li><li><b>Observers / Subscribers:</b> الكلاسات اللي بتسمع الحدث وبتنفذ المطلوب منها.</li></ul>
+<div class="diagram"><div class="node publisher"><b>OrderService</b><br>Publisher — Order Created</div><div class="arrow">↓ EventHandler / Event</div><div class="node"><b>EmailService</b><br>Observer 1</div><div class="node"><b>SmsService</b><br>Observer 2</div><div class="node"><b>InventoryService</b><br>Observer 3</div><div class="node"><b>LogService</b><br>Observer 4</div></div>
+<p>كل Observer بيعمل Subscribe، ولما الـ Publisher يطلق الحدث، كل المشتركين يستقبلوه.</p></section>
+
+<section><h2>2. يعني إيه EventHandler؟</h2>
+<p>في C# عندنا Delegate جاهز اسمه <code class="inline">EventHandler</code>، وبيستخدم مع الأحداث وبيستقبل Parameterين:</p>
+<pre>EventHandler(object? sender, EventArgs e)</pre>
+<ul><li><code>sender</code>: الكائن اللي أطلق الحدث.</li><li><code>e</code>: البيانات المرتبطة بالحدث.</li></ul>
+<p>ولو عايزين نبعت بيانات مخصصة بنستخدم <code class="inline">EventHandler&lt;TEventArgs&gt;</code>.</p>
+<div class="note">هنستخدم <code>EventHandler&lt;OrderCreatedEventArgs&gt;</code> علشان نبعت رقم الطلب وإيميل العميل.</div></section>
+
+<section><h2>3. الخطوة الأولى: نعمل EventArgs</h2>
+<p>بنحدد البيانات اللي عايزين نبعتها للـ Observers:</p>
+<pre>public class OrderCreatedEventArgs : EventArgs
+{
+    public int OrderId { get; set; }
+    public string CustomerEmail { get; set; }
+
+    public OrderCreatedEventArgs(int orderId, string customerEmail)
+    {
+        OrderId = orderId;
+        CustomerEmail = customerEmail;
+    }
+}</pre>
+<p>وراثة <code class="inline">EventArgs</code> بتوضح إن الكلاس ده بيحمل بيانات الحدث.</p></section>
+
+<section><h2>4. الخطوة الثانية: نعمل Publisher</h2>
+<pre>public class OrderService
+{
+    public event EventHandler&lt;OrderCreatedEventArgs&gt;? OrderCreated;
+
+    public void CreateOrder(int orderId, string email)
+    {
+        Console.WriteLine("Order Created Successfully");
+
+        var args = new OrderCreatedEventArgs(orderId, email);
+
+        OrderCreated?.Invoke(this, args);
+    }
+}</pre>
+<h3>نفهم تعريف الحدث</h3>
+<table><tr><th>الجزء</th><th>معناه</th></tr>
+<tr><td><code>public</code></td><td>الكلاسات الأخرى تقدر تشوف الحدث وتشترك فيه.</td></tr>
+<tr><td><code>event</code></td><td>بيسمح بالاشتراك وإلغاء الاشتراك، وبيحمي إطلاق الحدث.</td></tr>
+<tr><td><code>EventHandler&lt;T&gt;</code></td><td>Delegate جاهز بيحدد شكل الـ handler ونوع بيانات الحدث.</td></tr>
+<tr><td><code>OrderCreatedEventArgs</code></td><td>نوع البيانات اللي هنبعتها.</td></tr>
+<tr><td><code>OrderCreated</code></td><td>اسم الحدث.</td></tr></table>
+<h3>نفهم إطلاق الحدث</h3><pre>OrderCreated?.Invoke(this, args);</pre>
+<ul><li><code>this</code>: الكائن اللي أطلق الحدث، وهو OrderService.</li><li><code>args</code>: البيانات اللي هتتبعت للمشتركين.</li><li><code>?.Invoke</code>: لو فيه Subscribers، نبلغهم بالحدث.</li></ul></section>
+
+<section><h2>5. الخطوة الثالثة: نعمل Observers</h2>
+<h3>Observer الأول: EmailService</h3>
+<pre>public class EmailService
+{
+    public void OnOrderCreated(object? sender, OrderCreatedEventArgs e)
+    {
+        Console.WriteLine($"Email sent to {e.CustomerEmail}");
+        Console.WriteLine($"Order ID: {e.OrderId}");
+    }
+}</pre>
+<h3>Observer الثاني: SmsService</h3>
+<pre>public class SmsService
+{
+    public void OnOrderCreated(object? sender, OrderCreatedEventArgs e)
+    {
+        Console.WriteLine($"SMS sent for Order {e.OrderId}");
+    }
+}</pre>
+<p>الاتنين عندهم نفس الـ Signature؛ لأن <code class="inline">EventHandler&lt;OrderCreatedEventArgs&gt;</code> بيطلب باراميترين: sender وبيانات الحدث e.</p></section>
+
+<section><h2>6. الخطوة الرابعة: نربط Observers بالـ Publisher</h2>
+<pre>var orderService = new OrderService();
+
+var emailService = new EmailService();
+var smsService = new SmsService();
+
+// Subscribe
+orderService.OrderCreated += emailService.OnOrderCreated;
+orderService.OrderCreated += smsService.OnOrderCreated;
+
+// Create Order
+orderService.CreateOrder(101, "test@gmail.com");</pre>
+<h3>الناتج</h3><pre>Order Created Successfully
+Email sent to test@gmail.com
+Order ID: 101
+SMS sent for Order 101</pre>
+<p>لما CreateOrder تخلص إنشاء الطلب، هي اللي بتطلق الحدث، وكل المشتركين ينفذوا الـ Methods الخاصة بيهم.</p></section>
+
+<section><h2>7. إيه اللي حصل بالترتيب؟</h2>
+<ol><li>عملنا Publisher اسمه OrderService.</li><li>عملنا Observers هما EmailService وSmsService.</li><li>كل Observer اشترك باستخدام <code>+=</code>.</li><li>CreateOrder استدعت <code>OrderCreated.Invoke()</code>.</li><li>كل المشتركين اتنفذوا واستقبلوا بيانات الطلب.</li></ol></section>
+
+<section><h2>8. الفرق بين EventHandler و EventHandler&lt;T&gt;</h2>
+<table><tr><th>النوع</th><th>الاستخدام</th></tr><tr><td><code>EventHandler</code></td><td>حدث بدون بيانات مخصصة.</td></tr><tr><td><code>EventHandler&lt;TEventArgs&gt;</code></td><td>حدث بيبعت بيانات مخصصة.</td></tr></table>
+<p>بدون بيانات مخصصة:</p><pre>public event EventHandler? PaymentDone;</pre>
+<p>ببيانات مخصصة:</p><pre>public event EventHandler&lt;PaymentEventArgs&gt;? PaymentDone;</pre></section>
+
+<section><h2>9. إزاي نلغي الاشتراك؟</h2>
+<pre>orderService.OrderCreated -= emailService.OnOrderCreated;</pre>
+<p>بعد إلغاء الاشتراك، لو عملنا Order جديد، الـ SMS هيتبعت لكن EmailService مش هيتنفذ من خلال الاشتراك ده.</p>
+<div class="note">إلغاء الاشتراك بيستخدم نفس الـ Method اللي اشتركت بيها؛ علشان كده احتفظنا بمرجع لكائن emailService.</div></section>
+
+<section><h2>10. ليه نستخدم Observer Pattern؟</h2>
+<p>من غير Observer ممكن OrderService ينادي الخدمات بنفسه:</p>
+<pre>public class OrderService
+{
+    private EmailService _email;
+    private SmsService _sms;
+    private InventoryService _inventory;
+
+    public void CreateOrder()
+    {
+        // Create Order
+        _email.SendEmail();
+        _sms.SendSms();
+        _inventory.UpdateStock();
+    }
+}</pre>
+<p>هنا OrderService مرتبط بكل الخدمات. باستخدام Observer:</p>
+<ul><li>OrderService مش محتاج يعرف مين هيستقبل الحدث.</li><li>تقدر تضيف Observer جديد من غير تعديل OrderService.</li><li>تقدر تلغي اشتراك أي Observer.</li><li>كل كلاس مسؤول عن وظيفته.</li></ul></section>
+
+<section><h2>11. الفرق بين Observer Pattern و EventHandler</h2>
+<table><tr><th>المصطلح</th><th>وظيفته</th></tr>
+<tr><td>Observer Pattern</td><td>Design Pattern لتنظيم التواصل بين الكائنات.</td></tr>
+<tr><td>EventHandler</td><td>Delegate جاهز في C# بيحدد شكل دوال معالجة الحدث.</td></tr>
+<tr><td>event</td><td>Keyword بيسمح بالاشتراك وإلغاء الاشتراك وبيحمي إطلاق الحدث.</td></tr></table>
+<div class="note">إحنا بنطبق Observer Pattern باستخدام <code>event</code> و<code>EventHandler</code> في C#.</div></section>
+
+<section><h2>12. ملحوظة مهمة للـ Production</h2>
+<p><code class="inline">EventHandler</code> بيشتغل بشكل Synchronous؛ يعني الـ Subscribers بيتنفذوا واحد ورا التاني، والـ Publisher بيستنى تنفيذهم.</p>
+<p>لو Subscriber رمى Exception ومفيش معالجة، ممكن يمنع باقي المشتركين من التنفيذ.</p>
+<p>لو محتاج Background Processing أو Reliability في Backend، ممكن تستخدم Message Broker زي RabbitMQ أو Azure Service Bus بدل الاعتماد على In-Process Events فقط.</p></section>
+
+<section><h2>13. اختبر فهمك</h2>
+<p>عندنا OrderService وعملنا Subscribe لـ EmailService وSmsService. لما ننفذ:</p>
+<pre>OrderCreated?.Invoke(this, args);</pre>
+<p>مين اللي هيتنفذ؟</p><ol><li>EmailService فقط.</li><li>SmsService فقط.</li><li><b>الاتنين هيتنفذوا.</b></li><li>OrderService هيبعت Email بنفسه.</li></ol>
+<p>الإجابة: الاتنين؛ لأن كل واحد اشترك في الحدث.</p></section>
+
+<section><h2>الخلاصة اللي تحفظها</h2>
+<div class="note"><b>Observer Pattern:</b> عندي Publisher بيعلن عن حدوث Event، ومجموعة Subscribers بتسمع الحدث وتنفذ وظائفها بدون ما الـ Publisher يكون مرتبط بيهم بشكل مباشر.</div>
+<ul><li><b>Publisher:</b> يعلن عن الحدث.</li><li><b>Observer:</b> يشترك ويستجيب للحدث.</li><li><b>EventHandler&lt;T&gt;:</b> يحدد شكل الـ handler والبيانات اللي يستقبلها.</li><li><b>event:</b> يحمي الحدث من إطلاقه أو استبداله من خارج الكلاس المالك.</li></ul>
+</section>
+<footer>Observer Design Pattern in C# — EventHandler</footer>
+</main></body></html>
