@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فايدة event في C#</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#5d687c;--blue:#2563eb;--blue-soft:#eff6ff;--green:#15803d;--red:#b91c1c;--border:#e2e8f0;--code:#111827}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.85}
+.container{max-width:950px;margin:36px auto;padding:0 18px 48px}
+header{background:linear-gradient(135deg,#1d4ed8,#4338ca);color:#fff;padding:32px;border-radius:18px;margin-bottom:22px}
+h1{font-size:30px;margin:0 0 8px}
+header p{margin:0;color:#e0e7ff}
+section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin:18px 0;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+h2{font-size:22px;margin:0 0 14px;color:#1e40af}
+h3{font-size:18px;margin:18px 0 8px}
+p{margin:8px 0}
+code{font-family:Consolas,monospace;direction:ltr;unicode-bidi:embed}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-x:auto;background:var(--code);color:#e5e7eb;padding:18px;border-radius:12px;font:14px/1.7 Consolas,monospace;margin:12px 0}
+.inline{background:#eef2ff;color:#3730a3;padding:2px 7px;border-radius:6px;direction:ltr;display:inline-block}
+.callout{background:var(--blue-soft);border-right:4px solid var(--blue);padding:15px 18px;border-radius:10px;margin:14px 0}
+.warning{background:#fff7ed;border-right:4px solid #ea580c;padding:14px 18px;border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:12px;text-align:center;border:1px solid var(--border)}
+th{background:#f1f5f9}
+.yes{color:var(--green);font-weight:bold}.no{color:var(--red);font-weight:bold}
+ul{padding-right:24px}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px}
+@media(max-width:600px){header{padding:23px}h1{font-size:24px}section{padding:17px}table{font-size:13px}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<main class="container">
+<header>
+  <h1>فايدة <code>event</code> في C#</h1>
+  <p>ليه نستخدم event بدل ما نعرّف Action عادي؟</p>
+</header>
+
+<section>
+  <h2>الفكرة الأساسية</h2>
+  <p>أهم فايدة من <code class="inline">event</code> هي إنها بتحمي الـ Delegate، وبتخلي الكلاس المالك للحدث هو المسؤول عن إطلاقه.</p>
+  <div class="callout"><strong>ببساطة:</strong> الكلاسات الخارجية تقدر تشترك في الحدث أو تلغي اشتراكها، لكن مش من حقها تطلق الحدث بنفسها.</div>
+</section>
+
+<section>
+  <h2>1. من غير event</h2>
+  <pre><code>public static Action&lt;string&gt; PaymentDone;</code></pre>
+  <p>أي كلاس خارجي يقدر يعمل العمليات دي:</p>
+  <pre><code>Payment.PaymentDone += SendEmail;          // Subscribe
+Payment.PaymentDone -= SendEmail;          // Unsubscribe
+Payment.PaymentDone?.Invoke("Paid");       // Raise / Invoke
+Payment.PaymentDone = null;                // Clear subscribers</code></pre>
+  <div class="warning"><strong>المشكلة:</strong> أي كلاس يقدر ينادي الـ Action ويعلن إن الدفع تم، حتى لو عملية الدفع نفسها محصلتش. ويقدر كمان يمسح كل المشتركين.</div>
+</section>
+
+<section>
+  <h2>2. باستخدام event</h2>
+  <pre><code>public static event Action&lt;string&gt; PaymentDone;</code></pre>
+  <p>الكلاس الخارجي يقدر يشترك أو يلغي اشتراكه:</p>
+  <pre><code>Payment.PaymentDone += SendEmail;
+Payment.PaymentDone -= SendEmail;</code></pre>
+  <p>لكن مينفعش يطلق الحدث أو يستبدل قائمة المشتركين:</p>
+  <pre><code>Payment.PaymentDone?.Invoke("Paid"); // Compile-time error
+Payment.PaymentDone = null;          // Compile-time error</code></pre>
+  <p>إطلاق الحدث بيكون من داخل الكلاس المالك له، أو من داخل النوع المشتق في حالة event غير static وبحسب قواعد الوصول.</p>
+</section>
+
+<section>
+  <h2>3. مثال كامل</h2>
+  <h3>الكلاس المسؤول عن الدفع</h3>
+  <pre><code>public class Payment
+{
+    public static event Action&lt;string&gt; PaymentDone;
+
+    public static void Pay()
+    {
+        // Payment Logic
+
+        Console.WriteLine("Payment Successful");
+
+        PaymentDone?.Invoke("Payment Completed");
+    }
+}</code></pre>
+  <h3>كلاس تاني بيشترك في الحدث</h3>
+  <pre><code>public class EmailService
+{
+    public EmailService()
+    {
+        Payment.PaymentDone += SendEmail;
+    }
+
+    private void SendEmail(string message)
+    {
+        Console.WriteLine("Email Sent: " + message);
+    }
+}</code></pre>
+  <h3>تشغيل المثال</h3>
+  <pre><code>var emailService = new EmailService();
+
+Payment.Pay();</code></pre>
+  <p>الناتج:</p>
+  <pre><code>Payment Successful
+Email Sent: Payment Completed</code></pre>
+  <p>لما <code class="inline">Pay()</code> تخلص عملية الدفع، هي اللي بتطلق الحدث. وقتها كل الكلاسات اللي اشتركت فيه بتنفّذ الـ Methods الخاصة بيها.</p>
+</section>
+
+<section>
+  <h2>4. مقارنة سريعة</h2>
+  <table>
+    <thead><tr><th>العملية</th><th><code>Action</code> فقط</th><th><code>event Action</code></th></tr></thead>
+    <tbody>
+      <tr><td>Subscribe <code>+=</code></td><td class="yes">نعم</td><td class="yes">نعم</td></tr>
+      <tr><td>Unsubscribe <code>-=</code></td><td class="yes">نعم</td><td class="yes">نعم</td></tr>
+      <tr><td>Invoke من خارج الكلاس المالك</td><td class="yes">نعم</td><td class="no">لا</td></tr>
+      <tr><td>إسناد <code>= null</code> من الخارج</td><td class="yes">نعم</td><td class="no">لا</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>الخلاصة اللي تحفظها</h2>
+  <ul>
+    <li><code class="inline">Action</code> هو Delegate جاهز.</li>
+    <li><code class="inline">event</code> بيقيّد طريقة التعامل مع الـ Delegate.</li>
+    <li>الخارج يقدر يعمل Subscribe وUnsubscribe.</li>
+    <li>الكلاس المالك هو اللي يقدر يطلق الحدث.</li>
+  </ul>
+  <div class="callout"><strong>احفظ الجملة دي:</strong> <code>event</code> بيسمح للآخرين يسمعوا الحدث ويستجيبوا له، لكن بيحتفظ بحق إطلاقه عند الكلاس المالك.</div>
+  <p>وده بيخلي <code class="inline">event</code> مناسب لتطبيق <strong>Observer Design Pattern</strong>.</p>
+</section>
+
+<footer>شرح C# Events — مثال Payment</footer>
+</main>
+</body>
+</html>
