@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Builder Pattern من الصفر - مثال العقارات</title>
+<style>
+:root{
+  --bg:#ffffff;--card:#ffffff;--ink:#162033;--muted:#5b667a;--line:#e1e7f0;
+  --brand:#2457a7;--brand-2:#6d4aff;--pale:#eef4ff;--chip:#eef2f8;
+  --code-bg:#f8fafc;--code-bar:#f1f5f9;--code-ink:#1e293b;
+  --warn-bg:#fff7ed;--warn:#ea580c;--ok-bg:#ecfdf3;--ok:#15803d;--bad-bg:#fef2f2;--bad:#dc2626;
+  --k:#7c3aed;--s:#15803d;--c:#64748b;--t:#0369a1;--f:#b45309;--n:#be123c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.95;counter-reset:sec}
+main{max-width:980px;margin:0 auto;padding:24px 18px 60px}
+
+/* Hero */
+header.hero{background:#fff;color:var(--ink);border:1px solid var(--line);border-top:5px solid var(--brand);border-radius:22px;padding:36px 30px;margin-bottom:20px;position:relative;overflow:hidden}
+header.hero::after{content:"";position:absolute;left:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(36,87,167,.05)}
+header.hero::before{content:"";position:absolute;left:80px;bottom:-90px;width:180px;height:180px;border-radius:50%;background:rgba(109,74,255,.05)}
+.badge{display:inline-block;background:var(--pale);color:var(--brand);border:1px solid var(--line);padding:2px 14px;border-radius:99px;font-size:.85rem;margin-bottom:12px}
+.hero h1{font-size:2.2rem;margin:0 0 8px;line-height:1.4}
+.hero p{margin:6px 0;color:var(--muted);font-size:1.05rem;max-width:720px}
+
+
+/* TOC */
+nav.toc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:20px}
+nav.toc strong{display:block;margin-bottom:6px}
+nav.toc ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{display:block;text-decoration:none;color:var(--brand);background:var(--chip);padding:2px 12px;border-radius:99px;font-size:.9rem;line-height:1.9}
+nav.toc a:hover{background:var(--brand);color:#fff}
+
+/* Sections */
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;margin-bottom:20px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+section h2{counter-increment:sec;display:flex;align-items:center;gap:12px;font-size:1.4rem;margin:0 0 14px;color:var(--ink)}
+section h2::before{content:counter(sec);flex:none;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;display:grid;place-items:center;font-size:1.05rem;font-weight:700}
+h3{font-size:1.08rem;margin:26px 0 8px;color:var(--brand)}
+p{margin:9px 0}
+ul,ol{padding-right:24px}li{margin:6px 0}
+code{font-family:Consolas,"Courier New",monospace;background:var(--chip);padding:1px 7px;border-radius:6px;font-size:.92em;direction:ltr;unicode-bidi:embed}
+
+/* Code blocks */
+.code{direction:ltr;text-align:left;margin:14px 0;border-radius:14px;overflow:hidden;background:var(--code-bg);border:1px solid var(--line)}
+.code .bar{display:flex;align-items:center;gap:6px;background:var(--code-bar);padding:8px 14px}
+.code .bar i{width:10px;height:10px;border-radius:50%;background:#cbd5e1;display:block}
+.code .bar i:nth-child(1){background:#f87171}.code .bar i:nth-child(2){background:#fbbf24}.code .bar i:nth-child(3){background:#34d399}
+.code .bar span{margin-left:auto;color:#64748b;font:12px Consolas,monospace}
+.code button{margin-left:10px;background:#e2e8f0;color:#334155;border:0;border-radius:6px;padding:2px 10px;font:12px Tahoma,sans-serif;cursor:pointer}
+.code button:hover{background:#cbd5e1}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;color:var(--code-ink);font:13.5px/1.75 Consolas,"Courier New",monospace;white-space:pre}
+.code pre code{background:none;padding:0;color:inherit;font-size:inherit}
+.k{color:var(--k)}.s{color:var(--s)}.c{color:var(--c);font-style:italic}.t{color:var(--t)}.f{color:var(--f)}.n{color:var(--n)}
+.code.bad{border-color:var(--bad)}.code.good{border-color:var(--ok)}
+.tag{display:inline-block;font-size:.8rem;padding:0 10px;border-radius:99px;margin-bottom:4px}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}.tag.good{background:var(--ok-bg);color:var(--ok)}
+
+/* Callouts */
+.note,.warning,.tip{padding:13px 16px;border-radius:10px;margin:14px 0}
+.note{background:var(--pale);border-right:4px solid var(--brand)}
+.warning{background:var(--warn-bg);border-right:4px solid var(--warn)}
+.tip{background:var(--ok-bg);border-right:4px solid var(--ok)}
+
+/* Flow */
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.flow span{background:var(--pale);border:1px solid var(--line);border-radius:10px;padding:6px 14px}
+.flow .arrow{background:none;border:0;padding:0;color:var(--muted);font-weight:700}
+
+/* Compare cards */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.card{border:1px solid var(--line);border-radius:14px;padding:6px 16px 12px;background:var(--bg)}
+.card h4{margin:10px 0 4px;font-size:1.02rem}
+.card.red{border-top:4px solid var(--bad)}.card.green{border-top:4px solid var(--ok)}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:12px 0;border-radius:12px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:11px 13px;text-align:right;vertical-align:top}
+th{background:var(--chip)}
+
+footer{text-align:center;color:var(--muted);font-size:.9rem;padding:14px}
+@media(max-width:700px){
+  .grid{grid-template-columns:1fr}
+  section{padding:18px}.hero{padding:26px 20px}.hero h1{font-size:1.6rem}
+  .code pre{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+<span class="badge">Creational Design Patterns</span>
+<h1>Builder Pattern من الصفر</h1>
+<div class="note"><strong>الفكرة الأساسية:</strong> Builder Pattern بيساعدنا نبني Object معقد خطوة بخطوة بدل ما نضطر نمرر عدد كبير من القيم في Constructor واحد أو نعمل Constructors كتير.</div>
+</header>
+
+<nav class="toc">
+<strong>محتويات الشرح</strong>
+<ol>
+<li><a href="#s1">سيستم العقارات</a></li>
+<li><a href="#s2">Constructor عادي</a></li>
+<li><a href="#s3">Overloading</a></li>
+<li><a href="#s4">المشاكل</a></li>
+<li><a href="#s5">فكرة Builder</a></li>
+<li><a href="#s6">التنفيذ</a></li>
+<li><a href="#s7">فهم الكود</a></li>
+<li><a href="#s8">إمتى نستخدمه</a></li>
+<li><a href="#s9">Builder vs Factory</a></li>
+<li><a href="#s10">الخلاصة</a></li>
+</ol>
+</nav>
+
+<section id="s1">
+<h2>عندنا سيستم عقارات</h2>
+<p>تخيل إننا بنعمل نظام لإدارة العقارات. عندنا كيان اسمه <code>Property</code>، وكل عقار له بيانات أساسية وبيانات اختيارية.</p>
+<ul>
+<li><strong>بيانات أساسية:</strong> العنوان، المساحة، السعر.</li>
+<li><strong>بيانات ممكن تختلف:</strong> عدد الغرف والحمامات.</li>
+<li><strong>مميزات اختيارية:</strong> جراج، حديقة، حمام سباحة.</li>
+</ul>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>Property.cs</span><button type="button">نسخ</button></div>
+<pre><code>public class Property
+{
+    public string Address { get; set; }
+    public double Area { get; set; }
+    public decimal Price { get; set; }
+
+    public int Bedrooms { get; set; }
+    public int Bathrooms { get; set; }
+
+    public bool HasGarage { get; set; }
+    public bool HasGarden { get; set; }
+    public bool HasSwimmingPool { get; set; }
+}</code></pre></div>
+<p>دلوقتي عاوزين ننشئ عقارات مختلفة: شقة بسيطة، شقة بجراج، وفيلا فيها جراج وحديقة وحمام سباحة.</p>
+</section>
+
+<section id="s2">
+<h2>أول حل: Constructor عادي</h2>
+<p>ممكن نبدأ بـ Constructor يستقبل البيانات الأساسية:</p>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>Property.cs</span><button type="button">نسخ</button></div>
+<pre><code>public class Property
+{
+    public string Address { get; set; }
+    public double Area { get; set; }
+    public decimal Price { get; set; }
+
+    public Property(string address, double area, decimal price)
+    {
+        Address = address;
+        Area = area;
+        Price = price;
+    }
+}</code></pre></div>
+<p>واستخدامه:</p>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>Program.cs</span><button type="button">نسخ</button></div>
+<pre><code>var apartment = new Property("Nasr City", 150, 3000000);</code></pre></div>
+<p>ده مناسب لو كل العقارات عندها نفس البيانات المطلوبة. لكن لو عاوزين نضيف عدد الغرف والحمامات والجراج والحديقة وحمام السباحة؟</p>
+</section>
+
+<section id="s3">
+<h2>التاني: Constructor Overloading</h2>
+<p><strong>يعني إيه Overloading؟</strong> يعني نعمل أكتر من Constructor بنفس الاسم (اسم الـ Class)، لكن كل واحد يستقبل عدد أو أنواع Parameters مختلفة.</p>
+<p>نقدر نعمل Constructor للشقة الأساسية، وواحد للشقة اللي فيها جراج، وواحد للفيلا بمميزاتها:</p>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>Property.cs</span><button type="button">نسخ</button></div>
+<pre><code>public class Property
+{
+    public string Address { get; set; }
+    public double Area { get; set; }
+    public decimal Price { get; set; }
+    public int Bedrooms { get; set; }
+    public int Bathrooms { get; set; }
+
+    public bool HasGarage { get; set; }
+    public bool HasGarden { get; set; }
+    public bool HasSwimmingPool { get; set; }
+
+    // Basic property
+    public Property(string address, double area, decimal price)
+    {
+        Address = address;
+        Area = area;
+        Price = price;
+    }
+
+    // Property with rooms
+    public Property(
+        string address, double area, decimal price,
+        int bedrooms, int bathrooms)
+        : this(address, area, price)
+    {
+        Bedrooms = bedrooms;
+        Bathrooms = bathrooms;
+    }
+
+    // Property with garage
+    public Property(
+        string address, double area, decimal price,
+        int bedrooms, int bathrooms, bool hasGarage)
+        : this(address, area, price, bedrooms, bathrooms)
+    {
+        HasGarage = hasGarage;
+    }
+
+    // Property with all features
+    public Property(
+        string address, double area, decimal price,
+        int bedrooms, int bathrooms,
+        bool hasGarage, bool hasGarden, bool hasSwimmingPool)
+        : this(address, area, price, bedrooms, bathrooms, hasGarage)
+    {
+        HasGarden = hasGarden;
+        HasSwimmingPool = hasSwimmingPool;
+    }
+}</code></pre></div>
+<p>لاحظ استخدام <code>this(...)</code>: ده بينادي Constructor تاني من نفس الـ Class عشان نعيد استخدام التهيئة بدل تكرارها.</p>
+<h3>أمثلة على الاستخدام</h3>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>Program.cs</span><button type="button">نسخ</button></div>
+<pre><code>// Basic apartment
+var apartment = new Property("Nasr City", 150, 3000000);
+
+// Apartment with rooms
+var apartmentWithRooms =
+    new Property("Maadi", 180, 4000000, 3, 2);
+
+// Villa with all features
+var villa = new Property(
+    "New Cairo", 400, 10000000,
+    5, 4, true, true, true);</code></pre></div>
+<p>في البداية الحل ده شكله منطقي، لكن مع زيادة الاختيارات هتبدأ تظهر مشاكل.</p>
+</section>
+
+<section id="s4">
+<h2>إيه المشكلة في Constructor Overloading؟</h2>
+<h3>المشكلة الأولى: عدد الـ Constructors بيزيد</h3>
+<p>كل تركيبة جديدة من البيانات الاختيارية ممكن تخلينا نضيف Constructor جديد. تخيل عندنا 6 أو 8 اختيارات، وعدد التركيبات الممكنة هيكبر بسرعة.</p>
+<h3>المشكلة التانية: صعب تعرف معنى القيم</h3>
+<div class="code bad"><div class="bar"><i></i><i></i><i></i><span>Program.cs</span><button type="button">نسخ</button></div>
+<pre><code>var villa = new Property(
+    "New Cairo", 400, 10000000,
+    5, 4, true, true, false);</code></pre></div>
+<p>وأنت بتقرأ الاستدعاء، هل الـ <code>true</code> الأولى للجراج ولا الحديقة؟ وهل الأخيرة لحمام السباحة؟ لازم ترجع لتعريف الـ Constructor عشان تتأكد.</p>
+<h3>المشكلة التالتة: مش كل التركيبات متاحة</h3>
+<p>ممكن تحتاج عقار فيه حديقة وحمام سباحة من غير جراج، لكن مفيش Constructor بيمثل التركيبة دي. ساعتها هتضطر تزود Constructor جديد أو تستخدم Constructor طويل لكل القيم.</p>
+<div class="warning"><strong>ملحوظة:</strong> Constructor Overloading مش غلط. هو مناسب لما يكون عندك عدد قليل وواضح من طرق الإنشاء. المشكلة بتظهر لما عدد الخصائص والاختيارات يكبر.</div>
+</section>
+
+<section id="s5">
+<h2>طب نحل المشكلة إزاي؟ هنا Builder Pattern</h2>
+<p>بدل ما نعمل Constructor لكل احتمال، هنعمل كائن مسؤول عن تجهيز الـ <code>Property</code> خطوة بخطوة. ده اسمه <code>PropertyBuilder</code>.</p>
+<div class="flow">
+<span>إنشاء Builder</span><span class="arrow">←</span>
+<span>تحديد العنوان</span><span class="arrow">←</span>
+<span>تحديد المساحة والغرف</span><span class="arrow">←</span>
+<span>إضافة الاختيارات</span><span class="arrow">←</span>
+<span>Build()</span>
+</div>
+<p>كل خطوة بتحدد جزء من بيانات العقار، وفي النهاية بنطلب منه يرجع لنا الـ Object النهائي.</p>
+<div class="tip"><strong>التصميم هنا:</strong> كل الـ <code>Set</code> methods هتكون جوا الـ Builder فقط. الـ <code>Property</code> نفسه هيبقى كلاس للقراءة فقط (Read-only) ومفيهوش أي Setters.</div>
+</section>
+
+<section id="s6">
+<h2>تنفيذ Builder Pattern بالكود</h2>
+
+<h3>أولًا: Property (للقراءة فقط)</h3>
+<p>الكلاس مفيهوش أي <code>Set</code> methods. الخصائص <code>{ get; internal set; }</code>، يعني القراءة متاحة للكل، لكن التعديل متاح لكود نفس المشروع (الـ Builder) بس.</p>
+<div class="code good"><div class="bar"><i></i><i></i><i></i><span>Property.cs</span><button type="button">نسخ</button></div>
+<pre><code>public class Property
+{
+    public string Address { get; internal set; }
+    public double Area { get; internal set; }
+    public decimal Price { get; internal set; }
+    public int Bedrooms { get; internal set; }
+    public int Bathrooms { get; internal set; }
+
+    public bool HasGarage { get; internal set; }
+    public bool HasGarden { get; internal set; }
+    public bool HasSwimmingPool { get; internal set; }
+}</code></pre></div>
+
+<h3>ثانيًا: PropertyBuilder (كل الـ Set methods هنا)</h3>
+<p>الـ Builder بيحتفظ بـ <code>Property</code> داخلي <code>private</code>، وكل Method بتملي جزء منه، و<code>Build()</code> بتراجع الشروط وترجعه.</p>
+<div class="code good"><div class="bar"><i></i><i></i><i></i><span>PropertyBuilder.cs</span><button type="button">نسخ</button></div>
+<pre><code>public class PropertyBuilder
+{
+    private Property _property = new Property();
+
+    public PropertyBuilder SetAddress(string address)
+    {
+        _property.Address = address;
+        return this;
+    }
+
+    public PropertyBuilder SetArea(double area)
+    {
+        _property.Area = area;
+        return this;
+    }
+
+    public PropertyBuilder SetPrice(decimal price)
+    {
+        _property.Price = price;
+        return this;
+    }
+
+    public PropertyBuilder SetBedrooms(int bedrooms)
+    {
+        _property.Bedrooms = bedrooms;
+        return this;
+    }
+
+    public PropertyBuilder SetBathrooms(int bathrooms)
+    {
+        _property.Bathrooms = bathrooms;
+        return this;
+    }
+
+    public PropertyBuilder AddGarage()
+    {
+        _property.HasGarage = true;
+        return this;
+    }
+
+    public PropertyBuilder AddGarden()
+    {
+        _property.HasGarden = true;
+        return this;
+    }
+
+    public PropertyBuilder AddSwimmingPool()
+    {
+        _property.HasSwimmingPool = true;
+        return this;
+    }
+
+    public Property Build()
+    {
+        if (string.IsNullOrWhiteSpace(_property.Address))
+            throw new InvalidOperationException("Address is required.");
+
+        if (_property.Area &lt;= 0)
+            throw new InvalidOperationException("Area must be greater than zero.");
+
+        if (_property.Price &lt;= 0)
+            throw new InvalidOperationException("Price must be greater than zero.");
+
+        return _property;
+    }
+}</code></pre></div>
+
+<h3>ثالثًا: استخدام الـ Builder</h3>
+<div class="code good"><div class="bar"><i></i><i></i><i></i><span>Program.cs</span><button type="button">نسخ</button></div>
+<pre><code>var apartment = new PropertyBuilder()
+    .SetAddress("Nasr City")
+    .SetArea(150)
+    .SetPrice(3000000)
+    .SetBedrooms(3)
+    .SetBathrooms(2)
+    .AddGarage()
+    .Build();
+
+var villa = new PropertyBuilder()
+    .SetAddress("New Cairo")
+    .SetArea(400)
+    .SetPrice(10000000)
+    .SetBedrooms(5)
+    .SetBathrooms(4)
+    .AddGarage()
+    .AddGarden()
+    .AddSwimmingPool()
+    .Build();
+
+// apartment.Price = 1;   // Compile error outside this project (internal set)</code></pre></div>
+</section>
+
+<section id="s7">
+<h2>نفهم أجزاء الكود المهمة</h2>
+<h3>ليه كل Method في الـ Builder بترجع this؟</h3>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>PropertyBuilder.cs</span><button type="button">نسخ</button></div>
+<pre><code>public PropertyBuilder SetAddress(string address)
+{
+    _property.Address = address;
+    return this;
+}</code></pre></div>
+<p><code>this</code> معناها الـ Object الحالي من <code>PropertyBuilder</code>. لما نرجعه، نقدر ننادي Method تانية على نفس الـ Builder. وده اسمه <strong>Method Chaining</strong>.</p>
+<h3>ليه عندنا Build()؟</h3>
+<p>دي نقطة النهاية: بعد ما نحدد كل البيانات، <code>Build()</code> بتراجع الشروط المطلوبة وبترجع الـ <code>Property</code>. فمفيش Object ناقص أو غير صالح بيطلع من الـ Builder.</p>
+<h3>ليه AddGarage() بدل SetGarage(true)؟</h3>
+<p>لأن الجراج اختيار إضافي. لو محتاجه بنادي <code>AddGarage()</code>، ولو مش محتاجه مش بناديها. وده بيخلي الاستدعاء واضح في القراءة.</p>
+<div class="note"><strong>ملحوظة:</strong> الـ <code>_property</code> معرّف <code>private</code>، فمحدش برا الـ Builder يقدر يوصله. والـ <code>internal set</code> بيخلي التعديل على <code>Property</code> متاح لكود نفس المشروع بس، لكن أي كود برا المشروع هيقدر يقراه من غير ما يعدله.</div>
+</section>
+
+<section id="s8">
+<h2>إمتى أستخدم Builder Pattern؟</h2>
+<ul>
+<li>لما الـ Object يكون فيه خصائص كثيرة.</li>
+<li>لما يكون عندك خصائص اختيارية وتركيبات مختلفة منها.</li>
+<li>لما إنشاء الـ Object محتاج خطوات أو Validation قبل اكتماله.</li>
+<li>لما الـ Constructor يبقى طويل أو صعب قراءة القيم اللي داخله.</li>
+<li>لما تحب تفصل منطق إنشاء الـ Object عن الكلاس نفسه.</li>
+</ul>
+<h3>إمتى مش محتاجه؟</h3>
+<p>لو عندك Object بسيط بخصائص قليلة وطريقة إنشاء مباشرة، استخدم Constructor عادي أو Object Initializer. مش كل Class محتاج Builder.</p>
+</section>
+
+<section id="s9">
+<h2>الفرق بين Builder و Factory</h2>
+<p>الاتنين من Creational Design Patterns، لكن كل واحد بيحل مشكلة مختلفة.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Builder Pattern</th><th>Factory Pattern</th></tr></thead>
+<tbody>
+<tr><td>بيركز على <strong>إزاي نبني</strong> Object معقد خطوة بخطوة.</td><td>بيركز على <strong>أي نوع Object ننشئ</strong> وإرجاع النسخة المناسبة.</td></tr>
+<tr><td>مناسب لما يكون عندك تفاصيل واختيارات كثيرة أثناء البناء.</td><td>مناسب لما يكون عندك أنواع أو Implementations مختلفة وعاوز تخفي قرار الإنشاء.</td></tr>
+<tr><td>مثال: تجهيز عقار وتحديد المساحة والغرف والجراج والحديقة.</td><td>مثال: اختيار إنشاء <code>Apartment</code> أو <code>Villa</code> حسب نوع العقار المطلوب.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>مثال مبسط على Factory</h3>
+<div class="code"><div class="bar"><i></i><i></i><i></i><span>PropertyFactory.cs</span><button type="button">نسخ</button></div>
+<pre><code>public interface IProperty
+{
+    string GetTypeName();
+}
+
+public class Apartment : IProperty
+{
+    public string GetTypeName() => "Apartment";
+}
+
+public class Villa : IProperty
+{
+    public string GetTypeName() => "Villa";
+}
+
+public static class PropertyFactory
+{
+    public static IProperty Create(string type)
+    {
+        return type.ToLower() switch
+        {
+            "apartment" => new Apartment(),
+            "villa" => new Villa(),
+            _ => throw new ArgumentException("Unknown property type")
+        };
+    }
+}
+
+// Usage
+IProperty property = PropertyFactory.Create("villa");</code></pre></div>
+<p>هنا الـ Factory اختارت أنهي Class يتعمل. لكنها مش مسؤولة عن بناء تفاصيل عقار معقد خطوة بخطوة.</p>
+<div class="note"><strong>ممكن تستخدم الاتنين مع بعض:</strong> الـ Factory تختار نوع العقار (شقة أو فيلا)، وبعدها Builder يجهز تفاصيل النوع ده لو عملية البناء معقدة.</div>
+</section>
+
+<section id="s10">
+<h2>الخلاصة</h2>
+<ol>
+<li>بدأنا بـ Constructor عادي للبيانات الأساسية.</li>
+<li>استخدمنا Constructor Overloading عشان نوفر طرق إنشاء مختلفة.</li>
+<li>مع زيادة الاختيارات ظهرت مشكلة كثرة الـ Constructors وصعوبة قراءة القيم.</li>
+<li>نقلنا كل الـ Set methods لـ <code>PropertyBuilder</code> وخلينا <code>Property</code> للقراءة فقط.</li>
+<li>استخدمنا <code>Build()</code> للتحقق من البيانات وإنشاء الـ Object النهائي.</li>
+</ol>
+<p class="note"><strong>افتكرها كده:</strong> Factory بتختار «هعمل أنهي نوع؟»، وBuilder بيجاوب «هجهز الـ Object ده إزاي وبأي تفاصيل؟»</p>
+</section>
+
+<footer>Builder Pattern in C# — Real Estate Example</footer>
+</main>
+
+<script>
+(function(){
+  var KW = "public|private|internal|static|class|readonly|new|return|this|if|throw|var|string|double|decimal|int|bool|true|false|get|set|void|switch|interface|using|namespace|null";
+  var re = new RegExp(
+    "(\\/\\/.*)|(\"(?:[^\"\\\\]|\\\\.)*\")|\\b(" + KW + ")\\b|(\\b[A-Z]\\w*(?=\\())|(\\b[A-Z]\\w*)|(\\b\\d+\\b)", "g");
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  document.querySelectorAll(".code pre code").forEach(function(el){
+    var src = el.textContent, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1]?"c":m[2]?"s":m[3]?"k":m[4]?"f":m[5]?"t":"n";
+      out += '<span class="'+cls+'">'+esc(m[0])+'</span>';
+      last = m.index + m[0].length;
+    }
+    el.innerHTML = out + esc(src.slice(last));
+  });
+  document.querySelectorAll(".code button").forEach(function(b){
+    b.addEventListener("click", function(){
+      var code = b.closest(".code").querySelector("pre").innerText;
+      var done = function(){ b.textContent = "تم النسخ ✓"; setTimeout(function(){b.textContent="نسخ";},1500); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(code).then(done).catch(function(){}); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
